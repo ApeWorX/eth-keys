@@ -97,3 +97,19 @@ def test_encode_decode_pairings(encoder, decoder, r, s):
     encoded = encoder(r, s)
     end_r, end_s = decoder(encoded)
     assert (end_r, end_s) == (r, s)
+
+
+@pytest.mark.parametrize(
+    "malformed",
+    (
+        b"",
+        b"\x30",
+        b"\x30\x00",
+        b"\x30\xff\x02\x01\x01\x02\x01\x02",
+        b"\x30\x06\x02\x01\x01\x02\x10\x02",
+        b"\x30\x03\x02\x01\x01",
+    ),
+)
+def test_two_int_sequence_decoder_rejects_truncated_or_mismatched_lengths(malformed):
+    with pytest.raises(ValueError):
+        two_int_sequence_decoder(malformed)

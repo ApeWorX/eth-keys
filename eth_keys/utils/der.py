@@ -72,12 +72,23 @@ def two_int_sequence_decoder(encoded: bytes) -> tuple[int, int]:
 
     See: https://docs.microsoft.com/en-us/windows/desktop/seccertenroll/about-sequence
     """
+    if len(encoded) < 2:
+        raise ValueError(
+            f"Encoded sequence is too short: expected at least 2 bytes, got {len(encoded)}"
+        )
+
     if encoded[0] != 0x30:
         raise ValueError(
             f"Encoded sequence must start with 0x30 byte, but got {encoded[0]}"
         )
 
-    # skip sequence length
+    seq_length = encoded[1]
+    if len(encoded) - 2 != seq_length:
+        raise ValueError(
+            f"Encoded sequence length mismatch: declared {seq_length} bytes, "
+            f"got {len(encoded) - 2}"
+        )
+
     int1, rest = _decode_int(encoded[2:])
     int2, empty = _decode_int(rest)
 
@@ -112,6 +123,11 @@ def _encode_int(primitive: int) -> Iterator[int]:
 def _decode_int(encoded: bytes) -> tuple[int, bytes]:
     # See: https://docs.microsoft.com/en-us/windows/desktop/seccertenroll/about-integer
 
+    if len(encoded) < 2:
+        raise ValueError(
+            f"Encoded integer is too short: expected at least 2 bytes, got {len(encoded)}"
+        )
+
     if encoded[0] != 0x02:
         raise ValueError(
             "Encoded value must be an integer, starting with on 0x02 byte, but got "
@@ -119,6 +135,11 @@ def _decode_int(encoded: bytes) -> tuple[int, bytes]:
         )
 
     length = encoded[1]
+    if len(encoded) - 2 < length:
+        raise ValueError(
+            f"Encoded integer is truncated: declared {length} bytes, "
+            f"only {len(encoded) - 2} available"
+        )
     # to_int can handle leading zeros
     decoded_int = big_endian_to_int(encoded[2 : 2 + length])
 
